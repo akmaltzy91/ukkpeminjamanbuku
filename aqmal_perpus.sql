@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Waktu pembuatan: 31 Jan 2026 pada 13.47
+-- Waktu pembuatan: 08 Feb 2026 pada 04.24
 -- Versi server: 10.4.32-MariaDB
 -- Versi PHP: 8.1.25
 
@@ -62,18 +62,19 @@ CREATE TABLE `books` (
   `available_quantity` int(11) DEFAULT 0,
   `description` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `cover_image` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data untuk tabel `books`
 --
 
-INSERT INTO `books` (`id`, `title`, `author`, `publication_year`, `isbn`, `category_id`, `quantity`, `available_quantity`, `description`, `created_at`, `updated_at`) VALUES
-(1, 'The Great Gatsby', 'F. Scott Fitzgerald', '2022', '9780743273565', 1, 4, 2, 'A classic American novel set in the Jazz Age', '2026-01-23 15:16:33', '2026-01-31 08:55:26'),
-(2, 'Introduction to Algorithms', 'Thomas H. Cormen', NULL, '9780262033848', 4, 3, 2, 'Comprehensive introduction to algorithms and data structures', '2026-01-23 15:16:33', '2026-01-31 12:20:57'),
-(3, 'World History', 'Carlton J.H. Hayes', NULL, '9781299271641', 3, 1, 1, 'Comprehensive history of world civilizations', '2026-01-23 15:16:33', '2026-01-25 12:22:27'),
-(4, 'jeruk', 'aku', '2025', '11112', 4, 1, 1, 'A classic American novel set in the Jazz Age', '2026-01-31 12:13:44', '2026-01-31 12:20:03');
+INSERT INTO `books` (`id`, `title`, `author`, `publication_year`, `isbn`, `category_id`, `quantity`, `available_quantity`, `description`, `created_at`, `updated_at`, `cover_image`) VALUES
+(1, 'The Great Gatsby', 'F. Scott Fitzgerald', '2022', '9780743273565', 1, 4, 2, 'A classic American novel set in the Jazz Age', '2026-01-23 15:16:33', '2026-02-07 08:52:49', 'cover-1770454369535-697591862.jpg'),
+(2, 'Introduction to Algorithms', 'Thomas H. Cormen', NULL, '9780262033848', 4, 3, 1, 'Comprehensive introduction to algorithms and data structures', '2026-01-23 15:16:33', '2026-02-06 00:54:27', NULL),
+(3, 'World History', 'Carlton J.H. Hayes', NULL, '9781299271641', 3, 1, 1, 'Comprehensive history of world civilizations', '2026-01-23 15:16:33', '2026-01-25 12:22:27', NULL),
+(4, 'jeruk', 'aku', '2025', '11112', 4, 1, 1, 'A classic American novel set in the Jazz Age', '2026-01-01 12:13:44', '2026-02-06 00:57:04', NULL);
 
 -- --------------------------------------------------------
 
@@ -130,7 +131,7 @@ INSERT INTO `students` (`id`, `nisn`, `name`, `class`, `email`, `phone`, `create
 (7, 'isan', 'isan nur', '12', 'kyystecu@perpus', '999999999', '2026-01-31 12:04:37', '2026-01-31 12:04:37', 'isanz', '$2a$10$uRtAzDP2GIMc2cFk5GdaqOcKh2weUlA2qyptUZzY9v4XOmQAQp3ri'),
 (9, 'iksan', 'iksan nur', '12 rpl', 'kyystecuuu@perpus', '081515770702', '2026-01-31 12:07:26', '2026-01-31 12:07:26', 'isannn', '$2a$10$l1qfx2dMrQXVWUvLAJq3oOerpvgzgrIua8l67M5FrW9ZhQCMdFC6S'),
 (10, 'fandii', 'fandii ea', '12 rpl', 'pandii12@perpus', '999999999', '2026-01-31 12:08:52', '2026-01-31 12:08:52', 'pandi', '$2a$10$lWRUGrmQ8OIXWVru9mLTHu.XwL1ogZV6irtcNZ/hwja5Zf9jTNbN2'),
-(11, 'akmal', 'akmal nur', '12RPL', 'akmal123@example.com', '081515770703', '2026-01-31 12:12:36', '2026-01-31 12:12:36', 'akmall', '$2a$10$Q1eFDO2KWwNmln6Tn4gH/Obm98VZCKzDPcz9nC8IaJASwKQgEIetO');
+(11, 'akmal', 'akmal nur', '12RPL', 'akmal123@example.com', '081515770703', '2026-01-31 12:12:36', '2026-02-06 01:04:48', 'akmall', '$2a$10$Kji6XL/P0geE1uEM6.xhCONxv1utEC8mQkrQBfDJUDn24/OYCU93q');
 
 -- --------------------------------------------------------
 
@@ -147,7 +148,7 @@ CREATE TABLE `transactions` (
   `borrow_date` date NOT NULL,
   `due_date` date NOT NULL,
   `return_date` date DEFAULT NULL,
-  `status` enum('borrowed','returned','overdue') DEFAULT 'borrowed',
+  `status` enum('borrowed','returned','overdue','pending','rejected') DEFAULT 'borrowed',
   `fine_amount` decimal(10,2) DEFAULT 0.00,
   `notes` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -159,12 +160,10 @@ CREATE TABLE `transactions` (
 --
 
 INSERT INTO `transactions` (`id`, `student_id`, `book_id`, `admin_id`, `transaction_type`, `borrow_date`, `due_date`, `return_date`, `status`, `fine_amount`, `notes`, `created_at`, `updated_at`) VALUES
-(1, 5, 1, 1, 'borrow', '2026-01-25', '2026-02-01', NULL, 'borrowed', 0.00, 'Borrowed by student ali hamim', '2026-01-25 12:20:26', '2026-01-25 12:20:26'),
-(2, 5, 2, 1, 'borrow', '2026-01-26', '2026-02-02', '2026-01-28', 'returned', NULL, '', '2026-01-26 13:29:36', '2026-01-28 00:04:27'),
-(3, 11, 4, 1, 'borrow', '2026-01-26', '2026-02-07', '2026-01-31', 'returned', NULL, '', '2026-01-31 12:14:47', '2026-01-31 12:15:36'),
-(4, 11, 4, 1, 'borrow', '2026-01-31', '2026-02-07', '2026-01-31', 'returned', NULL, '', '2026-01-31 12:19:12', '2026-01-31 12:20:03'),
-(5, 11, 2, 1, 'borrow', '2026-01-31', '2026-02-07', '2026-01-31', 'returned', NULL, '', '2026-01-31 12:19:29', '2026-01-31 12:19:54'),
-(6, 11, 2, 1, 'borrow', '2026-01-31', '2026-02-07', NULL, 'borrowed', 0.00, 'Borrowed by student akmal nur', '2026-01-31 12:20:57', '2026-01-31 12:20:57');
+(6, 11, 2, 1, 'borrow', '2026-01-31', '2026-02-07', NULL, 'borrowed', 0.00, 'Borrowed by student akmal nur', '2026-01-31 12:20:57', '2026-01-31 12:20:57'),
+(9, 5, 2, 1, 'borrow', '2026-02-06', '2026-02-07', NULL, 'borrowed', 0.00, 'Borrowed by student ali hamim', '2026-02-06 00:49:32', '2026-02-07 07:57:37'),
+(13, 5, 1, 1, 'borrow', '2026-02-06', '2026-02-07', NULL, 'borrowed', 0.00, 'Permintaan peminjaman oleh ali hamim', '2026-02-07 07:31:30', '2026-02-07 07:58:01'),
+(15, 5, 1, 1, 'borrow', '2026-02-07', '2026-02-08', NULL, 'rejected', 0.00, 'Permintaan peminjaman oleh ali hamim\nDitolak oleh admin admin', '2026-02-07 08:19:43', '2026-02-07 08:20:03');
 
 --
 -- Indexes for dumped tables
@@ -243,7 +242,7 @@ ALTER TABLE `students`
 -- AUTO_INCREMENT untuk tabel `transactions`
 --
 ALTER TABLE `transactions`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
 -- Ketidakleluasaan untuk tabel pelimpahan (Dumped Tables)

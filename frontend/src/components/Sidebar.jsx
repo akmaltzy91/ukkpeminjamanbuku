@@ -11,12 +11,10 @@ import {
   TagIcon,
   UserIcon,
   CreditCardIcon,
-  ShoppingBagIcon,
+  BookmarkSquareIcon,
   ArrowUpTrayIcon,
-  MagnifyingGlassIcon,
   Bars3Icon,
   XMarkIcon,
-  AcademicCapIcon,
 } from "@heroicons/react/24/outline";
 import Button from "./button";
 
@@ -33,7 +31,7 @@ const MENU_CONFIG = {
   student: [
     { name: "Dashboard", href: "/dashboard", icon: HomeIcon },
     { name: "Buku Saya", href: "/student/my-books", icon: BookOpenIcon },
-    { name: "Pinjam Buku", href: "/student/explore-books", icon: MagnifyingGlassIcon},
+    { name: "Pinjam Buku", href: "/student/borrow-books", icon: BookmarkSquareIcon},
     { name: "Kembalikan Buku",href: "/student/return-book",icon: ArrowUpTrayIcon },
   ],
 };
@@ -105,7 +103,7 @@ export default function Sidebar({ user, onLogout }) {
           <div className="flex items-center justify-between">
             <h1 className="text-xl font-semibold flex items-center">
               <span className="bg-blue-600 w-8 h-8 rounded-lg flex items-center justify-center mr-2">
-                <AcademicCapIcon className="w-5 h-5 text-white" />
+                <BookOpenIcon className="w-5 h-5 text-white" />
               </span>
               {isSidebarOpen && (
                 <span className="transition-all duration-300 opacity-100 scale-100">

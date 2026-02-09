@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Input from '@/components/input';
 import Button from '@/components/button';
 import Card, { CardBody } from '@/components/card';
+import { API_ENDPOINTS } from '@/config/api';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -28,6 +30,17 @@ export default function RegisterPage() {
     }));
   };
 
+  const validatePassword = (password) => {
+    // Check if password contains at least one uppercase letter
+    const hasUpperCase = /[A-Z]/.test(password);
+    
+    if (!hasUpperCase) {
+      return 'Kata sandi harus mengandung setidaknya satu huruf besar (A-Z)';
+    }
+    
+    return null; // Valid password
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -40,10 +53,25 @@ export default function RegisterPage() {
       return;
     }
 
+    // Validate password requirements
+    const passwordError = validatePassword(formData.password);
+    if (passwordError) {
+      setError(passwordError);
+      setLoading(false);
+      return;
+    }
+
     try {
+      // Confirm before registering
+      const confirmed = window.confirm(`Apakah Anda yakin ingin mendaftar sebagai "${formData.name}"?`);
+      if (!confirmed) {
+        setLoading(false);
+        return;
+      }
+
       // Kirim data ke endpoint student dengan username dan password
       // Kita asumsikan bahwa endpoint student bisa menerima username dan password
-      const response = await fetch('http://localhost:5000/api/student', {
+      const response = await fetch(API_ENDPOINTS.STUDENT.BASE, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -77,8 +105,17 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-900 via-emerald-800 to-gray-900 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-900 via-emerald-800 to-gray-900 p-4 relative">
       <div className="w-full max-w-md">
+        <div className="absolute top-4 left-4">
+          <button
+            onClick={() => router.push('/login')}
+            className="flex items-center px-4 py-2 bg-gray-800/50 backdrop-blur-sm text-gray-300 hover:text-white hover:bg-gray-700/50 rounded-lg transition-all duration-200 border border-gray-700/50"
+          >
+            <ArrowLeftIcon className="h-4 w-4 mr-2" />
+            Kembali
+          </button>
+        </div>
         <Card className="shadow-2xl bg-gradient-to-br from-gray-800 to-gray-900 border border-gray-700">
           <CardBody>
             <div className="text-center mb-8">

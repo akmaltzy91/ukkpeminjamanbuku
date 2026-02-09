@@ -1,4 +1,4 @@
-export default function Table({ headers, data, renderRow, emptyMessage = "Tidak ada data tersedia" }) {
+export default function Table({ headers, data, renderRow, emptyMessage = "Tidak ada data tersedia", showActions = true }) {
   return (
     <div className="overflow-x-auto sm:overflow-x-visible">
       <table className="min-w-full divide-y divide-gray-700">
@@ -13,9 +13,11 @@ export default function Table({ headers, data, renderRow, emptyMessage = "Tidak 
                 {header}
               </th>
             ))}
-            <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider">
-              Aksi
-            </th>
+            {showActions && (
+              <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider">
+                Aksi
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="bg-gray-800 divide-y divide-gray-700">
@@ -23,14 +25,16 @@ export default function Table({ headers, data, renderRow, emptyMessage = "Tidak 
             data.map((item, index) => (
               <tr key={item.id || index} className={index % 2 === 0 ? 'bg-gray-800' : 'bg-gray-900'}>
                 {renderRow(item)}
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  {item.actions}
-                </td>
+                {showActions && (
+                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    {item.actions}
+                  </td>
+                )}
               </tr>
             ))
           ) : (
             <tr>
-              <td colSpan={headers.length + 1} className="px-6 py-4 text-center text-sm text-gray-400">
+              <td colSpan={showActions ? headers.length + 1 : headers.length} className="px-6 py-4 text-center text-sm text-gray-400">
                 {emptyMessage}
               </td>
             </tr>

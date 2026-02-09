@@ -9,6 +9,7 @@ import Button from '@/components/button';
 import Modal from '@/components/modal';
 import Input from '@/components/input';
 import { PlusIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { API_ENDPOINTS } from '@/config/api';
 
 export default function CategoryPage() {
   const [categories, setCategories] = useState([]);
@@ -38,7 +39,7 @@ export default function CategoryPage() {
   const fetchCategories = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/category', {
+      const response = await fetch(API_ENDPOINTS.CATEGORY.BASE, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -67,14 +68,19 @@ export default function CategoryPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
+    // Confirm before submitting
+    const actionText = editingCategory ? 'memperbarui' : 'menambahkan';
+    const confirmed = window.confirm(`Apakah Anda yakin ingin ${actionText} kategori "${formData.name}"?`);
+    if (!confirmed) return;
+
     try {
       const token = localStorage.getItem('token');
       let response;
-      
+
       if (editingCategory) {
         // Update existing category
-        response = await fetch(`http://localhost:5000/api/category/${editingCategory.id}`, {
+        response = await fetch(API_ENDPOINTS.CATEGORY.BY_ID(editingCategory.id), {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -84,7 +90,7 @@ export default function CategoryPage() {
         });
       } else {
         // Create new category
-        response = await fetch('http://localhost:5000/api/category', {
+        response = await fetch(API_ENDPOINTS.CATEGORY.BASE, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -93,11 +99,12 @@ export default function CategoryPage() {
           body: JSON.stringify(formData)
         });
       }
-      
+
       if (response.ok) {
         fetchCategories(); // Refresh the list
         setShowModal(false);
         resetForm();
+        alert(`Kategori berhasil ${editingCategory ? 'diperbarui' : 'ditambahkan'}!`);
       } else {
         const errorData = await response.json();
         setError(errorData.message || 'Operation failed');
@@ -118,26 +125,28 @@ export default function CategoryPage() {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this category? Note: Cannot delete if books are associated with it.')) {
-      try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`http://localhost:5000/api/category/${id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-        
-        if (response.ok) {
-          fetchCategories(); // Refresh the list
-        } else {
-          const errorData = await response.json();
-          setError(errorData.message || 'Delete failed');
+    const confirmed = window.confirm('Apakah Anda yakin ingin menghapus kategori ini? Perhatian: Tidak dapat dihapus jika buku terkait dengan kategori ini. Tindakan ini tidak dapat dibatalkan.');
+    if (!confirmed) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(API_ENDPOINTS.CATEGORY.BY_ID(id), {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
         }
-      } catch (err) {
-        setError('Error deleting category');
-        console.error('Delete category error:', err);
+      });
+
+      if (response.ok) {
+        fetchCategories(); // Refresh the list
+        alert('Kategori berhasil dihapus!');
+      } else {
+        const errorData = await response.json();
+        setError(errorData.message || 'Delete failed');
       }
+    } catch (err) {
+      setError('Error deleting category');
+      console.error('Delete category error:', err);
     }
   };
 

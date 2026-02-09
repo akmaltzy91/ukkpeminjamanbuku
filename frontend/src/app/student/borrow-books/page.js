@@ -10,8 +10,9 @@ import Input, { Select } from '@/components/input';
 import { BookOpenIcon, EyeIcon } from '@heroicons/react/24/outline';
 import { MagnifyingGlassIcon, FunnelIcon } from '@heroicons/react/24/solid';
 import Modal from '@/components/modal';
+import { API_ENDPOINTS } from '@/config/api';
 
-export default function ExploreBooksPage() {
+export default function BorrowBooksPage() {
   const [books, setBooks] = useState([]);
   const [filteredBooks, setFilteredBooks] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -46,7 +47,7 @@ export default function ExploreBooksPage() {
   const fetchBooks = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/book', {
+      const response = await fetch(API_ENDPOINTS.BOOK.BASE, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -67,7 +68,7 @@ export default function ExploreBooksPage() {
   const fetchCategories = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/category', {
+      const response = await fetch(API_ENDPOINTS.CATEGORY.BASE, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -133,7 +134,30 @@ export default function ExploreBooksPage() {
     setShowViewModal(true);
   };
 
-  const handleBorrow = async (book) => {
+  const [showBorrowModal, setShowBorrowModal] = useState(false);
+  const [borrowingBook, setBorrowingBook] = useState(null);
+  const [borrowData, setBorrowData] = useState({
+    due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // Default to 7 days from now
+    notes: ''
+  });
+
+  const handleBorrow = (book) => {
+    setBorrowingBook(book);
+    setBorrowData({
+      due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // Default to 7 days from now
+      notes: ''
+    });
+    setShowBorrowModal(true);
+  };
+
+  const handleBorrowChange = (e) => {
+    setBorrowData({
+      ...borrowData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const confirmBorrow = async () => {
     // Check if user is logged in
     const token = localStorage.getItem('token');
     if (!token) {
@@ -142,23 +166,22 @@ export default function ExploreBooksPage() {
       return;
     }
 
-    // Confirm borrowing
-    const confirmed = window.confirm(`Apakah Anda yakin ingin meminjam buku "${book.title}"?`);
+    // Confirm borrowing request
+    const confirmed = window.confirm(`Apakah Anda yakin ingin mengajukan peminjaman buku "${borrowingBook.title}" dengan tanggal jatuh tempo ${borrowData.due_date}?`);
     if (!confirmed) return;
 
     try {
       // Prepare transaction data
       const borrowDate = new Date().toISOString().split('T')[0]; // Today's date
-      const dueDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]; // 7 days from now
 
       const transactionData = {
-        book_id: book.id,
+        book_id: borrowingBook.id,
         borrow_date: borrowDate,
-        due_date: dueDate,
-        notes: `Borrowed by student ${user.name}`
+        due_date: borrowData.due_date,
+        notes: borrowData.notes || `Permintaan peminjaman oleh ${user.name}`
       };
 
-      const response = await fetch('http://localhost:5000/api/transaction', {
+      const response = await fetch(API_ENDPOINTS.TRANSACTION.BASE, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -168,16 +191,18 @@ export default function ExploreBooksPage() {
       });
 
       if (response.ok) {
-        alert('Buku berhasil dipinjam!');
+        alert('Permintaan peminjaman berhasil diajukan! Tunggu persetujuan dari admin.');
+        setShowBorrowModal(false);
+        setBorrowingBook(null);
         // Refresh the book list to update available quantities
         fetchBooks();
       } else {
         const errorData = await response.json();
-        alert(errorData.message || 'Gagal meminjam buku');
+        alert(errorData.message || 'Gagal mengajukan permintaan peminjaman');
       }
     } catch (err) {
-      console.error('Error borrowing book:', err);
-      alert('Terjadi kesalahan saat meminjam buku');
+      console.error('Error submitting borrow request:', err);
+      alert('Terjadi kesalahan saat mengajukan permintaan peminjaman');
     }
   };
 
@@ -189,10 +214,23 @@ export default function ExploreBooksPage() {
     return <div>Access denied. Students only.</div>;
   }
 
-  const headers = ['Judul', 'Penulis', 'Kategori', 'Jumlah', 'Tersedia'];
+  const headers = ['Cover', 'Judul', 'Penulis', 'Kategori', 'Jumlah', 'Tersedia'];
 
   const renderRow = (book) => (
     <>
+      <td className="px-6 py-4 whitespace-nowrap text-sm">
+        {book.cover_image ? (
+          <img 
+            src={`${API_ENDPOINTS.BASE}/uploads/${book.cover_image}`} 
+            alt={book.title} 
+            className="w-10 h-14 object-cover rounded border border-gray-600"
+          />
+        ) : (
+          <div className="w-10 h-14 bg-gray-700 rounded border border-gray-600 flex items-center justify-center">
+            {/* <span className="text-xs text-gray-400">No Cover</span> */}
+          </div>
+        )}
+      </td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{book.title}</td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{book.author}</td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{book.category_name || 'Tanpa Kategori'}</td>
@@ -216,7 +254,7 @@ export default function ExploreBooksPage() {
           onClick={() => handleBorrow(book)}
           disabled={book.available_quantity <= 0}
         >
-          {book.available_quantity > 0 ? 'Pinjam' : 'Tidak Tersedia'}
+          {book.available_quantity > 0 ? 'Ajukan Pinjam' : 'Tidak Tersedia'}
         </Button>
       </div>
     )
@@ -326,6 +364,7 @@ export default function ExploreBooksPage() {
               data={booksForTable}
               renderRow={renderRow}
               emptyMessage="Tidak ada buku ditemukan"
+              showActions={true}
             />
           )}
         </CardBody>
@@ -342,6 +381,20 @@ export default function ExploreBooksPage() {
       >
         {viewingBook && (
           <div className="space-y-4">
+            <div className="flex justify-center mb-4">
+              {viewingBook.cover_image ? (
+                <img 
+                  src={`${API_ENDPOINTS.BASE}/uploads/${viewingBook.cover_image}`} 
+                  alt={viewingBook.title} 
+                  className="w-32 h-44 object-cover rounded border border-gray-600"
+                />
+              ) : (
+                <div className="w-32 h-44 bg-gray-700 rounded border border-gray-600 flex items-center justify-center">
+                  {/* <span className="text-gray-400">No Cover</span> */}
+                </div>
+              )}
+            </div>
+            
             <div>
               <label className="block text-sm font-medium text-gray-400 mb-1">Judul</label>
               <p className="text-white">{viewingBook.title}</p>
@@ -383,6 +436,44 @@ export default function ExploreBooksPage() {
               <label className="block text-sm font-medium text-gray-400 mb-1">Deskripsi</label>
               <p className="text-white">{viewingBook.description || '-'}</p>
             </div>
+
+            {(viewingBook.ebook_url || viewingBook.ebook_file) && (
+              <div className="border-t border-gray-700 pt-4 mt-4">
+                <h3 className="text-lg font-semibold text-white mb-3">E-book Tersedia</h3>
+                
+                {viewingBook.ebook_url && (
+                  <div className="mt-2">
+                    <a 
+                      href={viewingBook.ebook_url} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition duration-200"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                      </svg>
+                      Buka E-book Online
+                    </a>
+                  </div>
+                )}
+
+                {viewingBook.ebook_file && (
+                  <div className="mt-2">
+                    <a
+                      href={`${API_ENDPOINTS.BASE}/uploads/${viewingBook.ebook_file}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md transition duration-200"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                      Unduh E-book
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -399,6 +490,58 @@ export default function ExploreBooksPage() {
           </Button>
         </div>
       </Modal>
+
+      {/* Modal for borrowing confirmation */}
+      {showBorrowModal && borrowingBook && (
+        <div className="fixed inset-0 bg-transparent backdrop-blur-sm bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-white mb-4">Konfirmasi Peminjaman</h3>
+            <p className="text-gray-300 mb-2">Apakah Anda yakin ingin meminjam buku:</p>
+            <p className="text-white font-medium mb-4">"{borrowingBook.title}" oleh {borrowingBook.author}?</p>
+
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-300 mb-1">Tanggal Jatuh Tempo</label>
+              <input
+                type="date"
+                name="due_date"
+                value={borrowData.due_date}
+                onChange={handleBorrowChange}
+                className="w-full px-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            {/* <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-300 mb-1">Catatan</label>
+              <textarea
+                name="notes"
+                value={borrowData.notes}
+                onChange={handleBorrowChange}
+                rows="3"
+                className="w-full px-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Catatan tambahan (opsional)"
+              />
+            </div> */}
+
+            <div className="flex justify-end space-x-3">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setShowBorrowModal(false);
+                  setBorrowingBook(null);
+                }}
+              >
+                Batal
+              </Button>
+              <Button
+                variant="success"
+                onClick={confirmBorrow}
+              >
+                Ajukan Peminjaman
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }

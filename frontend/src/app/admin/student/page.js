@@ -9,6 +9,7 @@ import Button from '@/components/button';
 import Modal from '@/components/modal';
 import Input from '@/components/input';
 import { PlusIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { API_ENDPOINTS } from '@/config/api';
 
 export default function StudentPage() {
   const [students, setStudents] = useState([]);
@@ -43,7 +44,7 @@ export default function StudentPage() {
   const fetchStudents = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/student', {
+      const response = await fetch(API_ENDPOINTS.STUDENT.BASE, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -74,16 +75,21 @@ export default function StudentPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
+    // Confirm before submitting
+    const actionText = editingStudent ? 'memperbarui' : 'menambahkan';
+    const confirmed = window.confirm(`Apakah Anda yakin ingin ${actionText} data siswa "${formData.name}"?`);
+    if (!confirmed) return;
+
     try {
       const token = localStorage.getItem('token');
       let response;
-      
+
       if (editingStudent) {
         // Update existing student
         // Don't send password if it's empty (for security)
         const dataToSend = formData.password ? {...formData} : {...formData, password: undefined};
-        response = await fetch(`http://localhost:5000/api/student/${editingStudent.id}`, {
+        response = await fetch(API_ENDPOINTS.STUDENT.BY_ID(editingStudent.id), {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -93,7 +99,7 @@ export default function StudentPage() {
         });
       } else {
         // Create new student
-        response = await fetch('http://localhost:5000/api/student', {
+        response = await fetch(API_ENDPOINTS.STUDENT.BASE, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -102,11 +108,12 @@ export default function StudentPage() {
           body: JSON.stringify(formData)
         });
       }
-      
+
       if (response.ok) {
         fetchStudents(); // Refresh the list
         setShowModal(false);
         resetForm();
+        alert(`Data siswa berhasil ${editingStudent ? 'diperbarui' : 'ditambahkan'}!`);
       } else {
         const errorData = await response.json();
         setError(errorData.message || 'Operation failed');
@@ -131,26 +138,28 @@ export default function StudentPage() {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this student?')) {
-      try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`http://localhost:5000/api/student/${id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-        
-        if (response.ok) {
-          fetchStudents(); // Refresh the list
-        } else {
-          const errorData = await response.json();
-          setError(errorData.message || 'Delete failed');
+    const confirmed = window.confirm('Apakah Anda yakin ingin menghapus data siswa ini? Tindakan ini tidak dapat dibatalkan.');
+    if (!confirmed) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(API_ENDPOINTS.STUDENT.BY_ID(id), {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
         }
-      } catch (err) {
-        setError('Error deleting student');
-        console.error('Delete student error:', err);
+      });
+
+      if (response.ok) {
+        fetchStudents(); // Refresh the list
+        alert('Data siswa berhasil dihapus!');
+      } else {
+        const errorData = await response.json();
+        setError(errorData.message || 'Delete failed');
       }
+    } catch (err) {
+      setError('Error deleting student');
+      console.error('Delete student error:', err);
     }
   };
 

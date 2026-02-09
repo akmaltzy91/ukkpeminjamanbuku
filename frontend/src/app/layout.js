@@ -1,22 +1,20 @@
 import './globals.css';
 import { Poppins } from 'next/font/google';
 
-const poppins = Poppins({
+const poppins = Poppins({ 
+  weight: ['300', '400', '500', '600', '700'],
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700']
+  variable: '--font-poppins',
 });
 
 export const metadata = {
-  title: 'Sistem Perpustakaan',
-  description: 'Aplikasi Manajemen Perpustakaan Digital',
+  title: 'Peminjaman buku',
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" className="dark" suppressHydrationWarning>
-      <body className={`${poppins.className}`}>
-        {children}
-      </body>
+    <html lang="en">
+      <body className={`${poppins.variable}`}>{children}</body>
     </html>
   );
 }

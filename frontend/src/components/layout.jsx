@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import Sidebar from './Sidebar';
-import PageTransition from './PageTransition';
 import { useRouter } from 'next/navigation';
 
 export default function Layout({ children, user }) {
@@ -44,11 +43,9 @@ export default function Layout({ children, user }) {
     <div className="flex min-h-screen bg-gray-900">
       <Sidebar user={userData} onLogout={handleLogout} />
       <main className="ml-64 w-full min-h-screen overflow-y-auto p-4 md:p-6 bg-gray-900 transition-all duration-300" style={{ marginLeft: 'var(--sidebar-width, 16rem)' }}>
-        <PageTransition pageKey={typeof window !== 'undefined' ? window.location.pathname : ''}>
-          <div className="max-w-7xl mx-auto">
-            {children}
-          </div>
-        </PageTransition>
+        <div className="max-w-7xl mx-auto">
+          {children}
+        </div>
       </main>
     </div>
   );

@@ -8,6 +8,7 @@ import Table from '@/components/table';
 import Button from '@/components/button';
 import Input from '@/components/input';
 import { ArrowPathIcon } from '@heroicons/react/24/solid';
+import { API_ENDPOINTS } from '@/config/api';
 
 export default function ReturnBookPage() {
   const [borrowedBooks, setBorrowedBooks] = useState([]);
@@ -54,7 +55,7 @@ export default function ReturnBookPage() {
   const fetchBorrowedBooks = async (currentUser = null) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/transaction', {
+      const response = await fetch(API_ENDPOINTS.TRANSACTION.BASE, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -100,6 +101,10 @@ export default function ReturnBookPage() {
   };
 
   const confirmReturn = async () => {
+    // Confirm before returning
+    const confirmed = window.confirm(`Apakah Anda yakin ingin mengembalikan buku "${returningBook.book_title}"?`);
+    if (!confirmed) return;
+
     try {
       const token = localStorage.getItem('token');
 
@@ -109,7 +114,7 @@ export default function ReturnBookPage() {
         notes: returnData.notes
       };
 
-      const response = await fetch(`http://localhost:5000/api/transaction/${returningBook.id}`, {
+      const response = await fetch(API_ENDPOINTS.TRANSACTION.BY_ID(returningBook.id), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -142,10 +147,23 @@ export default function ReturnBookPage() {
     return <div>Access denied. Students only.</div>;
   }
 
-  const headers = ['Judul Buku', 'Penulis', 'Tanggal Pinjam', 'Tanggal Jatuh Tempo', 'Status'];
+  const headers = ['Cover', 'Judul Buku', 'Penulis', 'Tanggal Pinjam', 'Tanggal Jatuh Tempo', 'Status'];
 
   const renderRow = (book) => (
     <>
+      <td className="px-6 py-4 whitespace-nowrap text-sm">
+        {book.cover_image ? (
+          <img 
+            src={`${API_ENDPOINTS.BASE}/uploads/${book.cover_image}`} 
+            alt={book.book_title} 
+            className="w-10 h-14 object-cover rounded border border-gray-600"
+          />
+        ) : (
+          <div className="w-10 h-14 bg-gray-700 rounded border border-gray-600 flex items-center justify-center">
+            {/* <span className="text-xs text-gray-400">No Cover</span> */}
+          </div>
+        )}
+      </td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{book.book_title}</td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{book.author || book.book_author}</td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">{formatDate(book.borrow_date)}</td>
@@ -220,7 +238,7 @@ export default function ReturnBookPage() {
               />
             </div>
 
-            <div className="mb-6">
+            {/* <div className="mb-6">
               <label className="block text-sm font-medium text-gray-300 mb-1">Catatan</label>
               <textarea
                 name="notes"
@@ -230,7 +248,7 @@ export default function ReturnBookPage() {
                 className="w-full px-3 py-2 border border-gray-600 rounded-md bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Catatan tambahan (opsional)"
               />
-            </div>
+            </div> */}
             
             <div className="flex justify-end space-x-3">
               <Button

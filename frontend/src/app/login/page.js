@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Input, { Select } from '@/components/input';
 import Button from '@/components/button';
 import Card, { CardBody } from '@/components/card';
+import { API_ENDPOINTS } from '@/config/api';
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -33,7 +35,7 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/login', {
+      const response = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -98,8 +100,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-blue-800 to-black p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-blue-800 to-black p-4 relative">
       <div className="w-full max-w-md">
+        <div className="absolute top-4 left-4">
+          <button
+            onClick={() => router.push('/')}
+            className="flex items-center px-4 py-2 bg-gray-800/50 backdrop-blur-sm text-gray-300 hover:text-white hover:bg-gray-700/50 rounded-lg transition-all duration-200 border border-gray-700/50"
+          >
+            <ArrowLeftIcon className="h-4 w-4 mr-2" />
+            Kembali
+          </button>
+        </div>
         <Card className="shadow-2xl bg-gradient-to-br from-gray-800/90 to-gray-900/90 border border-gray-700/50 backdrop-blur-sm">
           <CardBody>
             <div className="text-center mb-8">

@@ -45,6 +45,68 @@ const upload = multer({
   },
 });
 
+// Configure multer for book cover uploads
+const coverStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads/");
+  },
+  filename: (req, file, cb) => {
+    // Generate unique filename using timestamp and original extension
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, "cover-" + uniqueSuffix + path.extname(file.originalname));
+  },
+});
+const coverUpload = multer({
+  storage: coverStorage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    // Accept only image files
+    if (file.mimetype.startsWith("image/")) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only image files are allowed!"));
+    }
+  },
+});
+
+// Configure multer for e-book uploads
+const ebookStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads/");
+  },
+  filename: (req, file, cb) => {
+    // Generate unique filename using timestamp and original extension
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, "ebook-" + uniqueSuffix + path.extname(file.originalname));
+  },
+});
+const ebookUpload = multer({
+  storage: ebookStorage,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit for e-books
+  },
+  fileFilter: (req, file, cb) => {
+    // Accept common e-book formats: PDF, EPUB, MOBI, AZW, AZW3, TXT
+    const allowedTypes = [
+      'application/pdf',
+      'application/epub+zip',
+      'application/x-mobipocket-ebook',
+      'application/vnd.amazon.ebook',
+      'text/plain'
+    ];
+    
+    if (allowedTypes.includes(file.mimetype) || 
+        ['.pdf', '.epub', '.mobi', '.azw', '.azw3', '.txt'].some(ext => 
+          file.originalname.toLowerCase().endsWith(ext))) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only PDF, EPUB, MOBI, AZW, AZW3, and TXT files are allowed!"));
+    }
+  },
+});
+
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
@@ -60,7 +122,7 @@ app.get("/", (req, res) => {
 const authRoutes = require("./routes/auth");
 const adminRoutes = require("./routes/admin");
 const studentRoutes = require("./routes/student");
-const bookRoutes = require("./routes/book");
+const bookRoutes = require("./routes/book")(coverUpload); // Pass coverUpload to book routes
 const categoryRoutes = require("./routes/category");
 const transactionRoutes = require("./routes/transaction");
 

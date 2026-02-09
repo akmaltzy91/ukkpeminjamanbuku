@@ -9,6 +9,7 @@ import Button from '@/components/button';
 import Modal from '@/components/modal';
 import Input from '@/components/input';
 import { PlusIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { API_ENDPOINTS } from '@/config/api';
 
 export default function AdminPage() {
   const [admins, setAdmins] = useState([]);
@@ -40,7 +41,7 @@ export default function AdminPage() {
   const fetchAdmins = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5000/api/admin', {
+      const response = await fetch(API_ENDPOINTS.ADMIN.BASE, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -69,14 +70,19 @@ export default function AdminPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
+    // Confirm before submitting
+    const actionText = editingAdmin ? 'memperbarui' : 'menambahkan';
+    const confirmed = window.confirm(`Apakah Anda yakin ingin ${actionText} admin "${formData.name}"?`);
+    if (!confirmed) return;
+
     try {
       const token = localStorage.getItem('token');
       let response;
-      
+
       if (editingAdmin) {
         // Update existing admin
-        response = await fetch(`http://localhost:5000/api/admin/${editingAdmin.id}`, {
+        response = await fetch(API_ENDPOINTS.ADMIN.BY_ID(editingAdmin.id), {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -86,7 +92,7 @@ export default function AdminPage() {
         });
       } else {
         // Create new admin
-        response = await fetch('http://localhost:5000/api/admin', {
+        response = await fetch(API_ENDPOINTS.ADMIN.BASE, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -95,11 +101,12 @@ export default function AdminPage() {
           body: JSON.stringify(formData)
         });
       }
-      
+
       if (response.ok) {
         fetchAdmins(); // Refresh the list
         setShowModal(false);
         resetForm();
+        alert(`Admin berhasil ${editingAdmin ? 'diperbarui' : 'ditambahkan'}!`);
       } else {
         const errorData = await response.json();
         setError(errorData.message || 'Operation failed');
@@ -122,26 +129,28 @@ export default function AdminPage() {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this admin?')) {
-      try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`http://localhost:5000/api/admin/${id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-        
-        if (response.ok) {
-          fetchAdmins(); // Refresh the list
-        } else {
-          const errorData = await response.json();
-          setError(errorData.message || 'Delete failed');
+    const confirmed = window.confirm('Apakah Anda yakin ingin menghapus admin ini? Tindakan ini tidak dapat dibatalkan.');
+    if (!confirmed) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(API_ENDPOINTS.ADMIN.BY_ID(id), {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
         }
-      } catch (err) {
-        setError('Error deleting admin');
-        console.error('Delete admin error:', err);
+      });
+
+      if (response.ok) {
+        fetchAdmins(); // Refresh the list
+        alert('Admin berhasil dihapus!');
+      } else {
+        const errorData = await response.json();
+        setError(errorData.message || 'Delete failed');
       }
+    } catch (err) {
+      setError('Error deleting admin');
+      console.error('Delete admin error:', err);
     }
   };
 
